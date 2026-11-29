@@ -11,14 +11,14 @@ var Effects = (function () {
   // Seeded RNG for spark particles, so a staged render is reproducible.
   var rng = mulberry32(777);
 
-  function spawnSpark(x, y, color, rays) {
-    sparks.push({ x: x, y: y, color: color, life: 10, maxLife: 10, rays: rays || 12 });
-    for (var i = 0; i < 10; i++) {
+  function spawnSpark(x, y, color, rays, life) {
+    sparks.push({ x: x, y: y, color: color, life: life || 10, maxLife: 10, rays: rays || 12 });
+    for (var i = 0; i < 18; i++) {
       var a = rng() * Math.PI * 2;
-      var sp = 1.5 + rng() * 4.5;
+      var sp = 2 + rng() * 6;
       particles.push({
         x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1,
-        life: 14 + Math.floor(rng() * 10), maxLife: 24, color: color, r: 1.5 + rng() * 2
+        life: 14 + Math.floor(rng() * 10), maxLife: 24, color: color, r: 2 + rng() * 2.5
       });
     }
   }
@@ -58,25 +58,58 @@ var Effects = (function () {
     ctx.translate(dx, dy);
   }
 
+  // '#rrggbb' -> 'rgba(r, g, b, a)' so a spark's halo can tint with its colour.
+  function hexA(hex, a) {
+    var r = parseInt(hex.slice(1, 3), 16);
+    var g = parseInt(hex.slice(3, 5), 16);
+    var b = parseInt(hex.slice(5, 7), 16);
+    return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + a + ')';
+  }
+
   function drawSparks(ctx) {
     for (var i = 0; i < sparks.length; i++) {
       var s = sparks[i];
       var a = s.life / s.maxLife;
       ctx.save();
       ctx.globalAlpha = a;
+      // wide glowing halo so the burst reads at contact-sheet scale
+      var halo = ctx.createRadialGradient(s.x, s.y, 2, s.x, s.y, 85);
+      halo.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      halo.addColorStop(0.35, hexA(s.color, 0.6));
+      halo.addColorStop(1, hexA(s.color, 0));
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 85, 0, Math.PI * 2);
+      ctx.fill();
+      // long bright rays — long even at birth, so a frozen frame still bursts
       ctx.strokeStyle = s.color;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 6;
       ctx.beginPath();
       for (var r = 0; r < s.rays; r++) {
         var ang = (r / s.rays) * Math.PI * 2 + s.life * 0.15;
-        var len = 14 + (1 - a) * 30;
-        ctx.moveTo(s.x + Math.cos(ang) * 5, s.y + Math.sin(ang) * 5);
+        var len = 40 + (1 - a) * 38;
+        ctx.moveTo(s.x + Math.cos(ang) * 8, s.y + Math.sin(ang) * 8);
         ctx.lineTo(s.x + Math.cos(ang) * len, s.y + Math.sin(ang) * len);
+      }
+      ctx.stroke();
+      // inner white star, shorter rays
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (var r2 = 0; r2 < s.rays; r2++) {
+        var ang2 = (r2 / s.rays) * Math.PI * 2 + s.life * 0.15 + 0.3;
+        var len2 = (40 + (1 - a) * 38) * 0.55;
+        ctx.moveTo(s.x + Math.cos(ang2) * 6, s.y + Math.sin(ang2) * 6);
+        ctx.lineTo(s.x + Math.cos(ang2) * len2, s.y + Math.sin(ang2) * len2);
       }
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(s.x, s.y, 8 + (1 - a) * 10, 0, Math.PI * 2);
+      ctx.arc(s.x, s.y, 16 + (1 - a) * 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 8 + (1 - a) * 8, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }

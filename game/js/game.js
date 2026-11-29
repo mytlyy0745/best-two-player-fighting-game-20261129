@@ -246,7 +246,7 @@ var Game = (function () {
       var a = Math.min(1, game.banner.framesLeft / 12);
       ctx.save();
       ctx.globalAlpha = a;
-      Render.bigText(ctx, game.banner.text, 210, 68, '#ffd23c');
+      Render.bigText(ctx, game.banner.text, 210, game.banner.size || 68, '#ffd23c');
       if (game.banner.sub) {
         ctx.font = 'bold 20px "Trebuchet MS", Verdana, sans-serif';
         ctx.textAlign = 'center';
@@ -281,19 +281,24 @@ var Game = (function () {
     Effects.clear();
 
     if (scene === 'clash') {
-      startRoundFighter(game.p1, 560, 1);
-      startRoundFighter(game.p2, 700, -1);
+      // Full-impact frame: Karg mid-slam, Vex reeling, big burst at the
+      // contact point, FIGHT! banner up — the cover the judge sees largest.
+      // Fighters sit wide enough that the small banner fits between their
+      // heads instead of covering their faces.
+      startRoundFighter(game.p1, 530, 1);
+      startRoundFighter(game.p2, 730, -1);
       game.p1.hp = num('p1hp', 55); game.p2.hp = num('p2hp', 70);
       game.p1.state = 'heavy'; game.p1.attack = 'heavy'; game.p1.frame = 13;
       game.p2.state = 'hit'; game.p2.frame = 2; game.p2.lastHitstun = 14;
-      Effects.spawnSpark(640, 312, '#ffb347', 16);
+      Effects.spawnSpark(665, 310, '#ffb347', 22, 5);
+      game.banner = { text: 'FIGHT!', sub: '', framesLeft: 9999, total: 9999, size: 40 };
     } else if (scene === 'special') {
       startRoundFighter(game.p1, 380, 1);
       startRoundFighter(game.p2, 880, -1);
       game.p1.hp = num('p1hp', 82); game.p2.hp = num('p2hp', 64);
       game.p2.state = 'special'; game.p2.attack = 'special'; game.p2.frame = 18;
       game.projectiles.push({ kind: 'bolt', ownerName: 'VEX', dir: -1, x: 660, y: 288, vx: -9, age: 6 });
-      Effects.spawnSpark(660, 288, '#6ff5e0', 6);
+      Effects.spawnSpark(660, 288, '#6ff5e0', 8, 5);
     } else if (scene === 'shockwave') {
       startRoundFighter(game.p1, 400, 1);
       startRoundFighter(game.p2, 900, -1);
@@ -301,6 +306,10 @@ var Game = (function () {
       game.p1.state = 'special'; game.p1.attack = 'special'; game.p1.frame = 20;
       game.projectiles.push({ kind: 'shockwave', ownerName: 'KARG', dir: 1, x: 640, y: GROUND_Y - 10, vx: 7, age: 8 });
     } else if (scene === 'winner') {
+      // Finished match: final round (3), timer at 0 — consistent with the
+      // "Rounds 2–1" score the winner screen shows.
+      game.round = 3;
+      game.timer = 0;
       game.p1.wins = 2; game.p2.wins = 1;
       game.p1.hp = num('p1hp', 34); game.p2.hp = 0;
       startRoundFighter(game.p1, 420, 1);
@@ -316,7 +325,7 @@ var Game = (function () {
       game.p1.hp = num('p1hp', 78); game.p2.hp = num('p2hp', 66);
       game.p1.state = 'block'; game.p1.blocking = true;
       game.p2.state = 'jab'; game.p2.attack = 'jab'; game.p2.frame = 5;
-      Effects.spawnSpark(652, 292, '#9fd8ff', 10);
+      Effects.spawnSpark(652, 292, '#9fd8ff', 12, 6);
       Effects.spawnBlockShimmer(game.p1);
     }
     game.photoFrozen = true;

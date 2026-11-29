@@ -3,22 +3,35 @@
    round pips, banners) and the title / pause / winner screens. */
 
 var Render = (function () {
+  // Limbs get a dark outline first so each arm/leg reads as separate from
+  // the torso instead of melting into one flat shape.
   function limb(ctx, x1, y1, x2, y2, w, color) {
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(24, 10, 8, 0.6)';
+    ctx.lineWidth = w + 5;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
     ctx.strokeStyle = color;
     ctx.lineWidth = w;
-    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
   }
-  function circle(ctx, x, y, r, color) {
+  function circle(ctx, x, y, r, color, stroke) {
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
   }
-  function rrect(ctx, x, y, w, h, r, color) {
+  function rrect(ctx, x, y, w, h, r, color, stroke) {
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -28,6 +41,11 @@ var Render = (function () {
     ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
     ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
   }
 
   // ---------- KARG: bulky ember-orange brawler, height 150 ----------
@@ -37,83 +55,101 @@ var Render = (function () {
     var crouch = (s === 'block' || s === 'special') ? 22 : 0;
     var hipY = -78 + crouch;
     var walkSwing = s === 'walk' ? Math.sin(fr * 0.35) * 12 : 0;
-    var lean = s === 'hit' ? -10 : (s === 'heavy' && fr < 12 ? 6 : 0);
+    var lean = s === 'hit' ? -10 : (s === 'heavy' ? 10 : 0);
+    var OUT = 'rgba(24, 10, 8, 0.55)';
 
-    // legs (dark wraps + boots)
+    // legs (dark wraps + boots), far leg darker for depth
     limb(ctx, -8, hipY, -20 - walkSwing, 0, 20, '#5a2413');
     limb(ctx, 10, hipY, 18 + walkSwing, 0, 20, '#6e2c17');
     rrect(ctx, -30 - walkSwing, -8, 24, 10, 3, '#2c120a');
     rrect(ctx, 8 + walkSwing, -8, 24, 10, 3, '#2c120a');
 
-    // torso: broad, ember-orange, with a dark chest plate
+    // torso: broad, ember-orange with a warm gradient + dark outline,
+    // a darker chest plate and a shaded far side
     ctx.save();
     ctx.translate(lean, bob);
-    rrect(ctx, -34, -142, 68, 68, 12, '#ff7a2e');
+    var tg = ctx.createLinearGradient(-34, 0, 34, 0);
+    tg.addColorStop(0, '#ff9a45');
+    tg.addColorStop(0.55, '#ff7a2e');
+    tg.addColorStop(1, '#d94f12');
+    rrect(ctx, -34, -142, 68, 68, 12, tg, OUT);
     rrect(ctx, -26, -128, 52, 34, 8, '#c33d12');
+    rrect(ctx, -26, -100, 52, 6, 3, 'rgba(122, 36, 8, 0.7)'); // pec shadow
     rrect(ctx, -34, -84, 68, 12, 4, '#7a2408'); // belt
     circle(ctx, 0, -78, 6, '#ffd23c');           // belt buckle
-    // shoulder pads
-    circle(ctx, -30, -134, 15, '#8a2a0e');
-    circle(ctx, 30, -134, 15, '#8a2a0e');
-    // head + headband + jaw
-    circle(ctx, 4, -156, 17, '#e8a06a');
+    // shoulder pads with a lit rim
+    circle(ctx, -30, -134, 15, '#8a2a0e', OUT);
+    circle(ctx, 30, -134, 15, '#a83a14', OUT);
+    ctx.fillStyle = 'rgba(255, 190, 120, 0.55)';
+    ctx.beginPath(); ctx.arc(26, -140, 6, 0, Math.PI * 2); ctx.fill();
+    // head + headband + face: angry white eye, slanted brow, shouting mouth
+    circle(ctx, 4, -156, 17, '#e8a06a', OUT);
+    ctx.fillStyle = 'rgba(255, 210, 160, 0.6)';
+    ctx.beginPath(); ctx.arc(-2, -162, 6, 0, Math.PI * 2); ctx.fill(); // cheek light
     rrect(ctx, -13, -170, 36, 7, 3, '#d21f2b');
     ctx.fillStyle = '#d21f2b';
     ctx.fillRect(16, -164, 4, 18); // headband tail
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(7, -159, 9, 6);    // eye white
     ctx.fillStyle = '#1c0d08';
-    ctx.fillRect(8, -158, 7, 3);   // angry eye
-    ctx.fillRect(16, -148, 10, 3); // mouth line
+    ctx.fillRect(11, -159, 4, 6);   // pupil
+    ctx.fillRect(5, -163, 12, 3);   // slanted angry brow
+    ctx.fillStyle = '#5a1408';
+    ctx.beginPath(); ctx.ellipse(13, -146, 6, 4, 0, 0, Math.PI * 2); ctx.fill(); // open mouth
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(8, -149, 10, 2);   // teeth
     ctx.restore();
 
-    // arms depend on the pose
+    // arms depend on the pose — fists outlined so they separate from the torso
     if (s === 'jab') {
       limb(ctx, 26, -128 + bob, 66, -116 + bob, 17, '#ff7a2e');
-      circle(ctx, 68, -116 + bob, 12, '#d95b1e');
+      circle(ctx, 68, -116 + bob, 12, '#d95b1e', OUT);
       limb(ctx, -26, -128 + bob, -30, -92, 16, '#e86a24');
-      circle(ctx, -30, -90, 10, '#d95b1e');
+      circle(ctx, -30, -90, 10, '#d95b1e', OUT);
     } else if (s === 'heavy') {
       if (fr < 12) {
-        // wind-up: both fists hauled overhead
+        // wind-up: both fists hauled overhead, kept apart so they never cross
         var raise = (fr / 12) * 46;
-        limb(ctx, 26, -128 + bob, 34, -128 - raise + bob, 18, '#ff7a2e');
-        limb(ctx, -26, -128 + bob, 6, -128 - raise + bob, 18, '#e86a24');
-        circle(ctx, 36, -130 - raise + bob, 14, '#d95b1e');
-        circle(ctx, 6, -130 - raise + bob, 13, '#d95b1e');
+        limb(ctx, 26, -128 + bob, 48, -128 - raise + bob, 18, '#ff7a2e');
+        limb(ctx, -26, -128 + bob, -20, -128 - raise + bob, 18, '#e86a24');
+        circle(ctx, 50, -130 - raise + bob, 14, '#d95b1e', OUT);
+        circle(ctx, -22, -130 - raise + bob, 13, '#d95b1e', OUT);
       } else {
-        // slam: both fists crashing down-forward onto the foe
-        limb(ctx, 26, -128 + bob, 58, -62 + bob, 19, '#ff7a2e');
-        limb(ctx, -26, -128 + bob, 34, -52 + bob, 19, '#e86a24');
-        circle(ctx, 60, -60 + bob, 15, '#d95b1e');
-        circle(ctx, 36, -50 + bob, 14, '#d95b1e');
+        // slam follow-through: lead fist crashing down-forward onto the foe,
+        // rear fist pulled back to the hip — one clear diagonal, no tangle
+        limb(ctx, 26, -128 + bob, 72, -56 + bob, 19, '#ff7a2e');
+        limb(ctx, -26, -128 + bob, -52, -86 + bob, 18, '#e86a24');
+        circle(ctx, 74, -54 + bob, 16, '#d95b1e', OUT);
+        circle(ctx, -54, -84 + bob, 13, '#d95b1e', OUT);
       }
     } else if (s === 'special') {
       limb(ctx, 26, -128 + bob, 44, -14, 18, '#ff7a2e');
-      circle(ctx, 46, -12, 13, '#d95b1e');
+      circle(ctx, 46, -12, 13, '#d95b1e', OUT);
       limb(ctx, -26, -128 + bob, -34, -96, 16, '#e86a24');
-      circle(ctx, -34, -94, 10, '#d95b1e');
+      circle(ctx, -34, -94, 10, '#d95b1e', OUT);
     } else if (s === 'block') {
       limb(ctx, 26, -128 + bob, 36, -104 + bob, 17, '#ff7a2e');
       limb(ctx, -26, -128 + bob, 30, -88 + bob, 17, '#e86a24');
-      circle(ctx, 37, -102 + bob, 11, '#d95b1e');
-      circle(ctx, 31, -86 + bob, 11, '#d95b1e');
+      circle(ctx, 37, -102 + bob, 11, '#d95b1e', OUT);
+      circle(ctx, 31, -86 + bob, 11, '#d95b1e', OUT);
       guardArc(ctx, 44, -108);
     } else if (s === 'hit') {
       limb(ctx, 26, -128 + bob, 8, -96, 15, '#ff7a2e');
       limb(ctx, -26, -128 + bob, -44, -140, 15, '#e86a24');
-      circle(ctx, 8, -94, 10, '#d95b1e');
-      circle(ctx, -44, -142, 10, '#d95b1e');
+      circle(ctx, 8, -94, 10, '#d95b1e', OUT);
+      circle(ctx, -44, -142, 10, '#d95b1e', OUT);
     } else if (s === 'win') {
       limb(ctx, 26, -128 + bob, 44, -182 + bob, 17, '#ff7a2e');
-      circle(ctx, 46, -184 + bob, 12, '#d95b1e');
+      circle(ctx, 46, -184 + bob, 12, '#d95b1e', OUT);
       limb(ctx, -26, -128 + bob, -30, -92, 16, '#e86a24');
-      circle(ctx, -30, -90, 10, '#d95b1e');
+      circle(ctx, -30, -90, 10, '#d95b1e', OUT);
     } else {
       // idle / walk / jump: arms hang, swinging slightly
       var sw = s === 'walk' ? Math.sin(fr * 0.35) * 8 : Math.sin(t * 0.08) * 2;
       limb(ctx, 26, -128 + bob, 32 + sw, -88 + bob, 16, '#ff7a2e');
       limb(ctx, -26, -128 + bob, -32 - sw, -88 + bob, 16, '#e86a24');
-      circle(ctx, 32 + sw, -86 + bob, 11, '#d95b1e');
-      circle(ctx, -32 - sw, -86 + bob, 11, '#d95b1e');
+      circle(ctx, 32 + sw, -86 + bob, 11, '#d95b1e', OUT);
+      circle(ctx, -32 - sw, -86 + bob, 11, '#d95b1e', OUT);
     }
   }
 
@@ -125,6 +161,7 @@ var Render = (function () {
     var hipY = -70 + crouch;
     var walkSwing = s === 'walk' ? Math.sin(fr * 0.45) * 14 : 0;
     var scarfWave = Math.sin(t * 0.12 + f.player) * 6;
+    var OUT = 'rgba(24, 10, 8, 0.55)';
 
     // scarf trailing behind
     ctx.strokeStyle = '#0f7a6e';
@@ -135,35 +172,47 @@ var Render = (function () {
     ctx.quadraticCurveTo(-34, -122 + scarfWave, -58, -112 + scarfWave * 1.4);
     ctx.stroke();
 
-    // legs: long, slim
+    // legs: long, slim, far leg darker
     limb(ctx, -4, hipY, -12 - walkSwing, 0, 11, '#0e4f47');
     limb(ctx, 6, hipY, 14 + walkSwing, 0, 11, '#115e54');
     rrect(ctx, -20 - walkSwing, -7, 18, 8, 3, '#e8f6f2');
     rrect(ctx, 6 + walkSwing, -7, 18, 8, 3, '#e8f6f2');
 
-    // torso: narrow teal, dark sash
+    // torso: narrow teal with a gradient + dark outline, dark sash
     ctx.save();
     ctx.translate(s === 'hit' ? -8 : 0, bob);
-    rrect(ctx, -20, -128, 40, 60, 10, '#2fd8c0');
+    var tg = ctx.createLinearGradient(-20, 0, 20, 0);
+    tg.addColorStop(0, '#46e6cf');
+    tg.addColorStop(0.55, '#2fd8c0');
+    tg.addColorStop(1, '#1fae9c');
+    rrect(ctx, -20, -128, 40, 60, 10, tg, OUT);
     rrect(ctx, -20, -96, 40, 10, 4, '#0f6a5e');
     rrect(ctx, -14, -118, 28, 16, 6, '#0f7a6e');
-    // head + spiky hair + headband
-    circle(ctx, 4, -140, 14, '#f2c9a0');
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.fillRect(-18, -126, 4, 56); // lit edge
+    // head + spiky hair + headband + face: bright eye, brow, grin
+    circle(ctx, 4, -140, 14, '#f2c9a0', OUT);
     ctx.fillStyle = '#0b3d38';
     ctx.beginPath();
     ctx.moveTo(-10, -142); ctx.lineTo(-2, -158); ctx.lineTo(6, -154);
     ctx.lineTo(12, -160); ctx.lineTo(18, -146); ctx.lineTo(16, -136);
     ctx.lineTo(-8, -136); ctx.closePath(); ctx.fill();
     rrect(ctx, -10, -148, 30, 5, 2, '#ffd23c');
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.ellipse(9, -141, 4.5, 3.5, 0, 0, Math.PI * 2); ctx.fill(); // eye white
     ctx.fillStyle = '#1c0d08';
-    ctx.fillRect(8, -142, 6, 3); // eye
+    ctx.beginPath(); ctx.arc(10, -141, 2, 0, Math.PI * 2); ctx.fill(); // pupil
+    ctx.fillRect(5, -146, 9, 2); // determined brow
+    ctx.strokeStyle = '#7a3a20';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(10, -133, 4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); // grin
     ctx.restore();
 
     if (s === 'jab') {
       limb(ctx, 16, -118 + bob, 58, -108 + bob, 11, '#2fd8c0');
-      circle(ctx, 60, -108 + bob, 9, '#e8f6f2');
+      circle(ctx, 60, -108 + bob, 9, '#e8f6f2', OUT);
       limb(ctx, -16, -118 + bob, -20, -88, 10, '#25b3a0');
-      circle(ctx, -20, -86, 8, '#e8f6f2');
+      circle(ctx, -20, -86, 8, '#e8f6f2', OUT);
     } else if (s === 'heavy') {
       // spinning kick: one leg stretched out, body leaning back
       limb(ctx, 6, hipY, 78, -58, 12, '#115e54');
@@ -173,28 +222,28 @@ var Render = (function () {
       limb(ctx, -16, -118 + bob, -30, -100, 10, '#25b3a0');
     } else if (s === 'special') {
       limb(ctx, 16, -118 + bob, 52, -112 + bob, 11, '#2fd8c0');
-      circle(ctx, 54, -112 + bob, 9, '#e8f6f2');
+      circle(ctx, 54, -112 + bob, 9, '#e8f6f2', OUT);
       circle(ctx, 58, -112 + bob, 12, 'rgba(111,245,224,0.5)');
       limb(ctx, -16, -118 + bob, -22, -88, 10, '#25b3a0');
     } else if (s === 'block') {
       limb(ctx, 16, -118 + bob, 26, -98 + bob, 11, '#2fd8c0');
       limb(ctx, -16, -118 + bob, 22, -84 + bob, 11, '#25b3a0');
-      circle(ctx, 27, -96 + bob, 8, '#e8f6f2');
-      circle(ctx, 23, -82 + bob, 8, '#e8f6f2');
+      circle(ctx, 27, -96 + bob, 8, '#e8f6f2', OUT);
+      circle(ctx, 23, -82 + bob, 8, '#e8f6f2', OUT);
       guardArc(ctx, 34, -100);
     } else if (s === 'hit') {
       limb(ctx, 16, -118 + bob, -2, -92, 10, '#2fd8c0');
       limb(ctx, -16, -118 + bob, -34, -130, 10, '#25b3a0');
     } else if (s === 'win') {
       limb(ctx, 16, -118 + bob, 32, -168 + bob, 11, '#2fd8c0');
-      circle(ctx, 34, -170 + bob, 9, '#e8f6f2');
+      circle(ctx, 34, -170 + bob, 9, '#e8f6f2', OUT);
       limb(ctx, -16, -118 + bob, -22, -88, 10, '#25b3a0');
     } else {
       var sw = s === 'walk' ? Math.sin(fr * 0.45) * 7 : Math.sin(t * 0.09) * 2;
       limb(ctx, 16, -118 + bob, 22 + sw, -86 + bob, 10, '#2fd8c0');
       limb(ctx, -16, -118 + bob, -22 - sw, -86 + bob, 10, '#25b3a0');
-      circle(ctx, 22 + sw, -84 + bob, 8, '#e8f6f2');
-      circle(ctx, -22 - sw, -84 + bob, 8, '#e8f6f2');
+      circle(ctx, 22 + sw, -84 + bob, 8, '#e8f6f2', OUT);
+      circle(ctx, -22 - sw, -84 + bob, 8, '#e8f6f2', OUT);
     }
   }
 
@@ -211,7 +260,10 @@ var Render = (function () {
     ctx.restore();
   }
 
-  function drawFighter(ctx, f, t) {
+  // Fighters render ~25% larger than v1 (1.625 vs 1.3) so they read on the
+  // contact sheet. Title/winner poses pass their own smaller scale so the
+  // big text on those screens keeps its v1 framing.
+  function drawFighter(ctx, f, t, scale) {
     if (f.state === 'ko') {
       // lying flat on the rooftop
       ctx.save();
@@ -236,7 +288,7 @@ var Render = (function () {
     ctx.save();
     ctx.translate(f.x, f.y);
     ctx.scale(f.facing, 1);
-    ctx.scale(1.3, 1.3); // fighters read big on the 1280x480 frame
+    ctx.scale(scale || 1.625, scale || 1.625);
     if (f.state === 'hit') ctx.rotate(-0.15); // recoil lean, away from the blow
     // soft shadow on the rooftop
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -385,8 +437,8 @@ var Render = (function () {
     // fighters posed on the rooftop
     var pose1 = { name: 'KARG', x: 380, y: GROUND_Y, facing: 1, halfW: 34, height: 150, state: 'idle', frame: 0, player: 1 };
     var pose2 = { name: 'VEX', x: 900, y: GROUND_Y, facing: -1, halfW: 26, height: 138, state: 'idle', frame: 0, player: 2 };
-    drawFighter(ctx, pose1, t);
-    drawFighter(ctx, pose2, t);
+    drawFighter(ctx, pose1, t, 1.3);
+    drawFighter(ctx, pose2, t, 1.3);
     ctx.fillStyle = 'rgba(16, 8, 20, 0.45)';
     ctx.fillRect(0, 0, 1280, 480);
     // title with ember gradient
@@ -430,7 +482,7 @@ var Render = (function () {
     ctx.translate(250, GROUND_Y);
     ctx.scale(1.5, 1.5);
     ctx.translate(-250, -GROUND_Y);
-    drawFighter(ctx, pose, t);
+    drawFighter(ctx, pose, t, 1.3);
     ctx.restore();
     bigText(ctx, winner.name + ' WINS', 180, 84, winner.name === 'KARG' ? '#ff7a2e' : '#2fd8c0');
     ctx.font = 'bold 26px "Trebuchet MS", Verdana, sans-serif';
