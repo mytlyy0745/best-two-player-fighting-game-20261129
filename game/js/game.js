@@ -244,14 +244,15 @@ var Game = (function () {
 
     if (game.banner && game.banner.framesLeft > 0 && game.screen === 'fight') {
       var a = Math.min(1, game.banner.framesLeft / 12);
+      var bannerY = game.banner.y || 210;
       ctx.save();
       ctx.globalAlpha = a;
-      Render.bigText(ctx, game.banner.text, 210, game.banner.size || 68, '#ffd23c');
+      Render.bigText(ctx, game.banner.text, bannerY, game.banner.size || 68, '#ffd23c');
       if (game.banner.sub) {
         ctx.font = 'bold 20px "Trebuchet MS", Verdana, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(game.banner.sub, 640, 248);
+        ctx.fillText(game.banner.sub, 640, bannerY + 38);
       }
       ctx.restore();
     }
@@ -282,16 +283,16 @@ var Game = (function () {
 
     if (scene === 'clash') {
       // Full-impact frame: Karg mid-slam, Vex reeling, big burst at the
-      // contact point, FIGHT! banner up — the cover the judge sees largest.
-      // Fighters sit wide enough that the small banner fits between their
-      // heads instead of covering their faces.
+      // contact point, FIGHT! banner raised above the fighters so it
+      // clears Karg's arm.
       startRoundFighter(game.p1, 530, 1);
       startRoundFighter(game.p2, 730, -1);
       game.p1.hp = num('p1hp', 55); game.p2.hp = num('p2hp', 70);
       game.p1.state = 'heavy'; game.p1.attack = 'heavy'; game.p1.frame = 13;
       game.p2.state = 'hit'; game.p2.frame = 2; game.p2.lastHitstun = 14;
       Effects.spawnSpark(665, 310, '#ffb347', 22, 5);
-      game.banner = { text: 'FIGHT!', sub: '', framesLeft: 9999, total: 9999, size: 40 };
+      // Banner sits high (y 132) so it clears Karg's raised slam arm.
+      game.banner = { text: 'FIGHT!', sub: '', framesLeft: 9999, total: 9999, size: 34, y: 132 };
     } else if (scene === 'special') {
       startRoundFighter(game.p1, 380, 1);
       startRoundFighter(game.p2, 880, -1);
@@ -320,12 +321,14 @@ var Game = (function () {
       game.winner = 1;
       game.screen = 'winner';
     } else if (scene === 'block') {
-      startRoundFighter(game.p1, 600, 1);
-      startRoundFighter(game.p2, 712, -1);
+      // Wide spacing: the two bodies stay separate, the block spark lands
+      // in the clear gap between Karg's guard and Vex's jab fist.
+      startRoundFighter(game.p1, 560, 1);
+      startRoundFighter(game.p2, 780, -1);
       game.p1.hp = num('p1hp', 78); game.p2.hp = num('p2hp', 66);
       game.p1.state = 'block'; game.p1.blocking = true;
       game.p2.state = 'jab'; game.p2.attack = 'jab'; game.p2.frame = 5;
-      Effects.spawnSpark(652, 292, '#9fd8ff', 12, 6);
+      Effects.spawnSpark(660, 245, '#9fd8ff', 12, 6);
       Effects.spawnBlockShimmer(game.p1);
     }
     game.photoFrozen = true;

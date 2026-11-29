@@ -7,8 +7,8 @@ var Render = (function () {
   // the torso instead of melting into one flat shape.
   function limb(ctx, x1, y1, x2, y2, w, color) {
     ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(24, 10, 8, 0.6)';
-    ctx.lineWidth = w + 5;
+    ctx.strokeStyle = 'rgba(20, 8, 6, 0.8)';
+    ctx.lineWidth = w + 6;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
@@ -19,6 +19,35 @@ var Render = (function () {
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
+  }
+  // Two-segment limb with a visible elbow/knee joint: upper segment,
+  // joint disc, lower segment. Reads as an articulated arm/leg, not a stick.
+  function twoSeg(ctx, x1, y1, jx, jy, x2, y2, w, color) {
+    limb(ctx, x1, y1, jx, jy, w, color);
+    limb(ctx, jx, jy, x2, y2, Math.max(6, w - 2), color);
+    circle(ctx, jx, jy, w / 2 + 1, color, 'rgba(20, 8, 6, 0.55)');
+  }
+  // Glove: shaded fist with a knuckle highlight and a dark rim.
+  function glove(ctx, x, y, r, color) {
+    circle(ctx, x, y, r, color, 'rgba(20, 8, 6, 0.85)');
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.beginPath();
+    ctx.arc(x - r * 0.3, y - r * 0.35, r * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Boot: rounded foot with a toe cap and a dark sole stripe.
+  function boot(ctx, x, y, w, h, color, toe) {
+    rrect(ctx, x, y, w, h, 4, color, 'rgba(20, 8, 6, 0.8)');
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.fillRect(x + 1, y + h - 4, w - 2, 3);
+    ctx.fillStyle = toe;
+    ctx.beginPath();
+    ctx.arc(x + w - 3, y + h / 2, h / 2 - 1, -Math.PI * 0.5, Math.PI * 0.5);
+    ctx.fill();
   }
   function circle(ctx, x, y, r, color, stroke) {
     ctx.fillStyle = color;
@@ -56,16 +85,17 @@ var Render = (function () {
     var hipY = -78 + crouch;
     var walkSwing = s === 'walk' ? Math.sin(fr * 0.35) * 12 : 0;
     var lean = s === 'hit' ? -10 : (s === 'heavy' ? 10 : 0);
-    var OUT = 'rgba(24, 10, 8, 0.55)';
+    var OUT = 'rgba(20, 8, 6, 0.85)';
 
-    // legs (dark wraps + boots), far leg darker for depth
-    limb(ctx, -8, hipY, -20 - walkSwing, 0, 20, '#5a2413');
-    limb(ctx, 10, hipY, 18 + walkSwing, 0, 20, '#6e2c17');
-    rrect(ctx, -30 - walkSwing, -8, 24, 10, 3, '#2c120a');
-    rrect(ctx, 8 + walkSwing, -8, 24, 10, 3, '#2c120a');
+    // legs: thigh + shin with a knee joint, far leg darker for depth,
+    // boots with toe caps and sole stripes
+    twoSeg(ctx, -8, hipY, -16, hipY / 2, -20 - walkSwing, -8, 19, '#5a2413');
+    twoSeg(ctx, 10, hipY, 16, hipY / 2, 18 + walkSwing, -8, 19, '#6e2c17');
+    boot(ctx, -32 - walkSwing, -10, 26, 11, '#2c120a', '#4a2010');
+    boot(ctx, 6 + walkSwing, -10, 26, 11, '#2c120a', '#4a2010');
 
     // torso: broad, ember-orange with a warm gradient + dark outline,
-    // a darker chest plate and a shaded far side
+    // a darker chest plate, a shaded far side, a diagonal sash and a belt
     ctx.save();
     ctx.translate(lean, bob);
     var tg = ctx.createLinearGradient(-34, 0, 34, 0);
@@ -75,6 +105,12 @@ var Render = (function () {
     rrect(ctx, -34, -142, 68, 68, 12, tg, OUT);
     rrect(ctx, -26, -128, 52, 34, 8, '#c33d12');
     rrect(ctx, -26, -100, 52, 6, 3, 'rgba(122, 36, 8, 0.7)'); // pec shadow
+    // diagonal sash, right shoulder to left hip, with a gold edge
+    ctx.save();
+    ctx.translate(0, -108);
+    ctx.rotate(0.55);
+    rrect(ctx, -9, -42, 18, 84, 6, '#8a1f0e', 'rgba(255, 210, 60, 0.7)');
+    ctx.restore();
     rrect(ctx, -34, -84, 68, 12, 4, '#7a2408'); // belt
     circle(ctx, 0, -78, 6, '#ffd23c');           // belt buckle
     // shoulder pads with a lit rim
@@ -82,7 +118,8 @@ var Render = (function () {
     circle(ctx, 30, -134, 15, '#a83a14', OUT);
     ctx.fillStyle = 'rgba(255, 190, 120, 0.55)';
     ctx.beginPath(); ctx.arc(26, -140, 6, 0, Math.PI * 2); ctx.fill();
-    // head + headband + face: angry white eye, slanted brow, shouting mouth
+    // head + headband + face: TWO eyes with pupils, slanted angry brows,
+    // shouting mouth — reads as a face, not a glitchy single pixel
     circle(ctx, 4, -156, 17, '#e8a06a', OUT);
     ctx.fillStyle = 'rgba(255, 210, 160, 0.6)';
     ctx.beginPath(); ctx.arc(-2, -162, 6, 0, Math.PI * 2); ctx.fill(); // cheek light
@@ -90,66 +127,75 @@ var Render = (function () {
     ctx.fillStyle = '#d21f2b';
     ctx.fillRect(16, -164, 4, 18); // headband tail
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(7, -159, 9, 6);    // eye white
+    ctx.fillRect(-4, -161, 8, 6);   // left eye white
+    ctx.fillRect(7, -161, 8, 6);    // right eye white
     ctx.fillStyle = '#1c0d08';
-    ctx.fillRect(11, -159, 4, 6);   // pupil
-    ctx.fillRect(5, -163, 12, 3);   // slanted angry brow
+    ctx.fillRect(-1, -161, 4, 6);   // left pupil
+    ctx.fillRect(10, -161, 4, 6);   // right pupil
+    // angry brows, slanting down toward the nose, with a clear gap
+    // between them so they read as two brows, not one bar
+    ctx.strokeStyle = '#1c0d08';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-5, -166); ctx.lineTo(1, -164); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(9, -164); ctx.lineTo(15, -166); ctx.stroke();
     ctx.fillStyle = '#5a1408';
-    ctx.beginPath(); ctx.ellipse(13, -146, 6, 4, 0, 0, Math.PI * 2); ctx.fill(); // open mouth
+    ctx.beginPath(); ctx.ellipse(6, -146, 6, 4, 0, 0, Math.PI * 2); ctx.fill(); // open mouth
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(8, -149, 10, 2);   // teeth
+    ctx.fillRect(1, -149, 10, 2);   // teeth
     ctx.restore();
 
-    // arms depend on the pose — fists outlined so they separate from the torso
+    // arms depend on the pose — two-segment arms with elbow joints and
+    // shaded gloves, so the fists separate from the torso
     if (s === 'jab') {
-      limb(ctx, 26, -128 + bob, 66, -116 + bob, 17, '#ff7a2e');
-      circle(ctx, 68, -116 + bob, 12, '#d95b1e', OUT);
-      limb(ctx, -26, -128 + bob, -30, -92, 16, '#e86a24');
-      circle(ctx, -30, -90, 10, '#d95b1e', OUT);
+      twoSeg(ctx, 26, -128 + bob, 48, -124 + bob, 66, -116 + bob, 16, '#ff7a2e');
+      glove(ctx, 68, -116 + bob, 12, '#d95b1e');
+      twoSeg(ctx, -26, -128 + bob, -30, -108 + bob, -30, -92, 15, '#e86a24');
+      glove(ctx, -30, -90, 10, '#d95b1e');
     } else if (s === 'heavy') {
       if (fr < 12) {
         // wind-up: both fists hauled overhead, kept apart so they never cross
         var raise = (fr / 12) * 46;
-        limb(ctx, 26, -128 + bob, 48, -128 - raise + bob, 18, '#ff7a2e');
-        limb(ctx, -26, -128 + bob, -20, -128 - raise + bob, 18, '#e86a24');
-        circle(ctx, 50, -130 - raise + bob, 14, '#d95b1e', OUT);
-        circle(ctx, -22, -130 - raise + bob, 13, '#d95b1e', OUT);
+        twoSeg(ctx, 26, -128 + bob, 40, -128 - raise * 0.6 + bob, 48, -128 - raise + bob, 17, '#ff7a2e');
+        twoSeg(ctx, -26, -128 + bob, -22, -128 - raise * 0.6 + bob, -20, -128 - raise + bob, 17, '#e86a24');
+        glove(ctx, 50, -130 - raise + bob, 14, '#d95b1e');
+        glove(ctx, -22, -130 - raise + bob, 13, '#d95b1e');
       } else {
         // slam follow-through: lead fist crashing down-forward onto the foe,
         // rear fist pulled back to the hip — one clear diagonal, no tangle
-        limb(ctx, 26, -128 + bob, 72, -56 + bob, 19, '#ff7a2e');
-        limb(ctx, -26, -128 + bob, -52, -86 + bob, 18, '#e86a24');
-        circle(ctx, 74, -54 + bob, 16, '#d95b1e', OUT);
-        circle(ctx, -54, -84 + bob, 13, '#d95b1e', OUT);
+        twoSeg(ctx, 26, -128 + bob, 52, -96 + bob, 72, -56 + bob, 18, '#ff7a2e');
+        twoSeg(ctx, -26, -128 + bob, -42, -104 + bob, -52, -86 + bob, 17, '#e86a24');
+        glove(ctx, 74, -54 + bob, 16, '#d95b1e');
+        glove(ctx, -54, -84 + bob, 13, '#d95b1e');
       }
     } else if (s === 'special') {
-      limb(ctx, 26, -128 + bob, 44, -14, 18, '#ff7a2e');
-      circle(ctx, 46, -12, 13, '#d95b1e', OUT);
-      limb(ctx, -26, -128 + bob, -34, -96, 16, '#e86a24');
-      circle(ctx, -34, -94, 10, '#d95b1e', OUT);
+      twoSeg(ctx, 26, -128 + bob, 38, -70, 44, -14, 17, '#ff7a2e');
+      glove(ctx, 46, -12, 13, '#d95b1e');
+      twoSeg(ctx, -26, -128 + bob, -32, -110, -34, -96, 15, '#e86a24');
+      glove(ctx, -34, -94, 10, '#d95b1e');
     } else if (s === 'block') {
-      limb(ctx, 26, -128 + bob, 36, -104 + bob, 17, '#ff7a2e');
-      limb(ctx, -26, -128 + bob, 30, -88 + bob, 17, '#e86a24');
-      circle(ctx, 37, -102 + bob, 11, '#d95b1e', OUT);
-      circle(ctx, 31, -86 + bob, 11, '#d95b1e', OUT);
+      twoSeg(ctx, 26, -128 + bob, 32, -116 + bob, 36, -104 + bob, 16, '#ff7a2e');
+      twoSeg(ctx, -26, -128 + bob, 28, -104 + bob, 30, -88 + bob, 16, '#e86a24');
+      glove(ctx, 37, -102 + bob, 11, '#d95b1e');
+      glove(ctx, 31, -86 + bob, 11, '#d95b1e');
       guardArc(ctx, 44, -108);
     } else if (s === 'hit') {
-      limb(ctx, 26, -128 + bob, 8, -96, 15, '#ff7a2e');
-      limb(ctx, -26, -128 + bob, -44, -140, 15, '#e86a24');
-      circle(ctx, 8, -94, 10, '#d95b1e', OUT);
-      circle(ctx, -44, -142, 10, '#d95b1e', OUT);
+      twoSeg(ctx, 26, -128 + bob, 16, -110, 8, -96, 14, '#ff7a2e');
+      twoSeg(ctx, -26, -128 + bob, -38, -136, -44, -140, 14, '#e86a24');
+      glove(ctx, 8, -94, 10, '#d95b1e');
+      glove(ctx, -44, -142, 10, '#d95b1e');
     } else if (s === 'win') {
-      limb(ctx, 26, -128 + bob, 44, -182 + bob, 17, '#ff7a2e');
-      circle(ctx, 46, -184 + bob, 12, '#d95b1e', OUT);
-      limb(ctx, -26, -128 + bob, -30, -92, 16, '#e86a24');
-      circle(ctx, -30, -90, 10, '#d95b1e', OUT);
+      twoSeg(ctx, 26, -128 + bob, 38, -158 + bob, 44, -182 + bob, 16, '#ff7a2e');
+      glove(ctx, 46, -184 + bob, 12, '#d95b1e');
+      twoSeg(ctx, -26, -128 + bob, -30, -108 + bob, -30, -92, 15, '#e86a24');
+      glove(ctx, -30, -90, 10, '#d95b1e');
     } else {
       // idle / walk / jump: arms hang, swinging slightly
       var sw = s === 'walk' ? Math.sin(fr * 0.35) * 8 : Math.sin(t * 0.08) * 2;
-      limb(ctx, 26, -128 + bob, 32 + sw, -88 + bob, 16, '#ff7a2e');
-      limb(ctx, -26, -128 + bob, -32 - sw, -88 + bob, 16, '#e86a24');
-      circle(ctx, 32 + sw, -86 + bob, 11, '#d95b1e', OUT);
-      circle(ctx, -32 - sw, -86 + bob, 11, '#d95b1e', OUT);
+      twoSeg(ctx, 26, -128 + bob, 30, -106 + bob, 32 + sw, -88 + bob, 15, '#ff7a2e');
+      twoSeg(ctx, -26, -128 + bob, -30, -106 + bob, -32 - sw, -88 + bob, 15, '#e86a24');
+      glove(ctx, 32 + sw, -86 + bob, 11, '#d95b1e');
+      glove(ctx, -32 - sw, -86 + bob, 11, '#d95b1e');
     }
   }
 
@@ -161,7 +207,7 @@ var Render = (function () {
     var hipY = -70 + crouch;
     var walkSwing = s === 'walk' ? Math.sin(fr * 0.45) * 14 : 0;
     var scarfWave = Math.sin(t * 0.12 + f.player) * 6;
-    var OUT = 'rgba(24, 10, 8, 0.55)';
+    var OUT = 'rgba(20, 8, 6, 0.85)';
 
     // scarf trailing behind
     ctx.strokeStyle = '#0f7a6e';
@@ -172,13 +218,15 @@ var Render = (function () {
     ctx.quadraticCurveTo(-34, -122 + scarfWave, -58, -112 + scarfWave * 1.4);
     ctx.stroke();
 
-    // legs: long, slim, far leg darker
-    limb(ctx, -4, hipY, -12 - walkSwing, 0, 11, '#0e4f47');
-    limb(ctx, 6, hipY, 14 + walkSwing, 0, 11, '#115e54');
-    rrect(ctx, -20 - walkSwing, -7, 18, 8, 3, '#e8f6f2');
-    rrect(ctx, 6 + walkSwing, -7, 18, 8, 3, '#e8f6f2');
+    // legs: long, slim, thigh + shin with a knee joint, far leg darker;
+    // pale boots with a dark sole stripe
+    twoSeg(ctx, -4, hipY, -8, hipY / 2, -12 - walkSwing, -6, 10, '#0e4f47');
+    twoSeg(ctx, 6, hipY, 10, hipY / 2, 14 + walkSwing, -6, 10, '#115e54');
+    boot(ctx, -22 - walkSwing, -9, 20, 9, '#e8f6f2', '#9fd8cc');
+    boot(ctx, 4 + walkSwing, -9, 20, 9, '#e8f6f2', '#9fd8cc');
 
-    // torso: narrow teal with a gradient + dark outline, dark sash
+    // torso: narrow teal with a gradient + dark outline, dark sash with a
+    // knot and hanging tail
     ctx.save();
     ctx.translate(s === 'hit' ? -8 : 0, bob);
     var tg = ctx.createLinearGradient(-20, 0, 20, 0);
@@ -187,10 +235,14 @@ var Render = (function () {
     tg.addColorStop(1, '#1fae9c');
     rrect(ctx, -20, -128, 40, 60, 10, tg, OUT);
     rrect(ctx, -20, -96, 40, 10, 4, '#0f6a5e');
+    circle(ctx, -18, -91, 5, '#0f6a5e', OUT); // sash knot
+    ctx.fillStyle = '#0f6a5e';
+    ctx.fillRect(-21, -88, 6, 12);             // sash tail
     rrect(ctx, -14, -118, 28, 16, 6, '#0f7a6e');
     ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
     ctx.fillRect(-18, -126, 4, 56); // lit edge
-    // head + spiky hair + headband + face: bright eye, brow, grin
+    // head + spiky hair + headband + face: TWO bright eyes with pupils,
+    // determined brows, grin — reads as a face at screenshot scale
     circle(ctx, 4, -140, 14, '#f2c9a0', OUT);
     ctx.fillStyle = '#0b3d38';
     ctx.beginPath();
@@ -199,51 +251,59 @@ var Render = (function () {
     ctx.lineTo(-8, -136); ctx.closePath(); ctx.fill();
     rrect(ctx, -10, -148, 30, 5, 2, '#ffd23c');
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.ellipse(9, -141, 4.5, 3.5, 0, 0, Math.PI * 2); ctx.fill(); // eye white
+    ctx.beginPath(); ctx.ellipse(-1, -141, 3.5, 3, 0, 0, Math.PI * 2); ctx.fill(); // left eye white
+    ctx.beginPath(); ctx.ellipse(9, -141, 3.5, 3, 0, 0, Math.PI * 2); ctx.fill();  // right eye white
     ctx.fillStyle = '#1c0d08';
-    ctx.beginPath(); ctx.arc(10, -141, 2, 0, Math.PI * 2); ctx.fill(); // pupil
-    ctx.fillRect(5, -146, 9, 2); // determined brow
+    ctx.beginPath(); ctx.arc(0, -141, 1.8, 0, Math.PI * 2); ctx.fill();  // left pupil
+    ctx.beginPath(); ctx.arc(10, -141, 1.8, 0, Math.PI * 2); ctx.fill(); // right pupil
+    ctx.strokeStyle = '#1c0d08';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-4, -147); ctx.lineTo(2, -146); ctx.stroke(); // left brow
+    ctx.beginPath(); ctx.moveTo(6, -146); ctx.lineTo(12, -147); ctx.stroke(); // right brow
     ctx.strokeStyle = '#7a3a20';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(10, -133, 4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); // grin
+    ctx.beginPath(); ctx.arc(5, -133, 4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); // grin
     ctx.restore();
 
     if (s === 'jab') {
-      limb(ctx, 16, -118 + bob, 58, -108 + bob, 11, '#2fd8c0');
-      circle(ctx, 60, -108 + bob, 9, '#e8f6f2', OUT);
-      limb(ctx, -16, -118 + bob, -20, -88, 10, '#25b3a0');
-      circle(ctx, -20, -86, 8, '#e8f6f2', OUT);
+      twoSeg(ctx, 16, -118 + bob, 40, -112 + bob, 58, -108 + bob, 10, '#2fd8c0');
+      glove(ctx, 60, -108 + bob, 9, '#e8f6f2');
+      twoSeg(ctx, -16, -118 + bob, -19, -102, -20, -88, 9, '#25b3a0');
+      glove(ctx, -20, -86, 8, '#e8f6f2');
     } else if (s === 'heavy') {
-      // spinning kick: one leg stretched out, body leaning back
-      limb(ctx, 6, hipY, 78, -58, 12, '#115e54');
-      rrect(ctx, 70, -64, 18, 8, 3, '#e8f6f2');
-      limb(ctx, -4, hipY, -16, 0, 11, '#0e4f47');
-      limb(ctx, 16, -118 + bob, 34, -96, 10, '#2fd8c0');
-      limb(ctx, -16, -118 + bob, -30, -100, 10, '#25b3a0');
+      // spinning kick: one leg stretched out (thigh + shin + boot), body
+      // leaning back
+      twoSeg(ctx, 6, hipY, 44, -70, 78, -58, 11, '#115e54');
+      boot(ctx, 70, -64, 20, 9, '#e8f6f2', '#9fd8cc');
+      twoSeg(ctx, -4, hipY, -10, hipY / 2, -16, -6, 10, '#0e4f47');
+      boot(ctx, -26, -9, 20, 9, '#e8f6f2', '#9fd8cc');
+      twoSeg(ctx, 16, -118 + bob, 26, -106, 34, -96, 9, '#2fd8c0');
+      twoSeg(ctx, -16, -118 + bob, -24, -108, -30, -100, 9, '#25b3a0');
     } else if (s === 'special') {
-      limb(ctx, 16, -118 + bob, 52, -112 + bob, 11, '#2fd8c0');
-      circle(ctx, 54, -112 + bob, 9, '#e8f6f2', OUT);
+      twoSeg(ctx, 16, -118 + bob, 36, -114 + bob, 52, -112 + bob, 10, '#2fd8c0');
+      glove(ctx, 54, -112 + bob, 9, '#e8f6f2');
       circle(ctx, 58, -112 + bob, 12, 'rgba(111,245,224,0.5)');
-      limb(ctx, -16, -118 + bob, -22, -88, 10, '#25b3a0');
+      twoSeg(ctx, -16, -118 + bob, -20, -102, -22, -88, 9, '#25b3a0');
     } else if (s === 'block') {
-      limb(ctx, 16, -118 + bob, 26, -98 + bob, 11, '#2fd8c0');
-      limb(ctx, -16, -118 + bob, 22, -84 + bob, 11, '#25b3a0');
-      circle(ctx, 27, -96 + bob, 8, '#e8f6f2', OUT);
-      circle(ctx, 23, -82 + bob, 8, '#e8f6f2', OUT);
+      twoSeg(ctx, 16, -118 + bob, 22, -106 + bob, 26, -98 + bob, 10, '#2fd8c0');
+      twoSeg(ctx, -16, -118 + bob, 20, -96 + bob, 22, -84 + bob, 10, '#25b3a0');
+      glove(ctx, 27, -96 + bob, 8, '#e8f6f2');
+      glove(ctx, 23, -82 + bob, 8, '#e8f6f2');
       guardArc(ctx, 34, -100);
     } else if (s === 'hit') {
-      limb(ctx, 16, -118 + bob, -2, -92, 10, '#2fd8c0');
-      limb(ctx, -16, -118 + bob, -34, -130, 10, '#25b3a0');
+      twoSeg(ctx, 16, -118 + bob, 6, -104, -2, -92, 9, '#2fd8c0');
+      twoSeg(ctx, -16, -118 + bob, -26, -126, -34, -130, 9, '#25b3a0');
     } else if (s === 'win') {
-      limb(ctx, 16, -118 + bob, 32, -168 + bob, 11, '#2fd8c0');
-      circle(ctx, 34, -170 + bob, 9, '#e8f6f2', OUT);
-      limb(ctx, -16, -118 + bob, -22, -88, 10, '#25b3a0');
+      twoSeg(ctx, 16, -118 + bob, 26, -146 + bob, 32, -168 + bob, 10, '#2fd8c0');
+      glove(ctx, 34, -170 + bob, 9, '#e8f6f2');
+      twoSeg(ctx, -16, -118 + bob, -20, -102, -22, -88, 9, '#25b3a0');
     } else {
       var sw = s === 'walk' ? Math.sin(fr * 0.45) * 7 : Math.sin(t * 0.09) * 2;
-      limb(ctx, 16, -118 + bob, 22 + sw, -86 + bob, 10, '#2fd8c0');
-      limb(ctx, -16, -118 + bob, -22 - sw, -86 + bob, 10, '#25b3a0');
-      circle(ctx, 22 + sw, -84 + bob, 8, '#e8f6f2', OUT);
-      circle(ctx, -22 - sw, -84 + bob, 8, '#e8f6f2', OUT);
+      twoSeg(ctx, 16, -118 + bob, 20, -100 + bob, 22 + sw, -86 + bob, 9, '#2fd8c0');
+      twoSeg(ctx, -16, -118 + bob, -20, -100 + bob, -22 - sw, -86 + bob, 9, '#25b3a0');
+      glove(ctx, 22 + sw, -84 + bob, 8, '#e8f6f2');
+      glove(ctx, -22 - sw, -84 + bob, 8, '#e8f6f2');
     }
   }
 
@@ -263,6 +323,12 @@ var Render = (function () {
   // Fighters render ~25% larger than v1 (1.625 vs 1.3) so they read on the
   // contact sheet. Title/winner poses pass their own smaller scale so the
   // big text on those screens keeps its v1 framing.
+  // Offscreen canvases for the fighter silhouette outline: the body is
+  // rendered once to _off, then _sil is filled dark wherever _off has any
+  // alpha, and both are drawn to the main canvas — the silhouette drawn
+  // ~4% larger, so a dark rim surrounds the whole fighter and two bodies
+  // at close range never merge into one blob.
+  var _off = null, _sil = null;
   function drawFighter(ctx, f, t, scale) {
     if (f.state === 'ko') {
       // lying flat on the rooftop
@@ -285,39 +351,87 @@ var Render = (function () {
       ctx.restore();
       return;
     }
+    var S = scale || 1.625;
+    if (!_off) {
+      _off = document.createElement('canvas');
+      _off.width = 240; _off.height = 240;
+      _sil = document.createElement('canvas');
+      _sil.width = 240; _sil.height = 240;
+    }
+    // render the body to the offscreen canvas: feet at (120, 220), y up
+    var octx = _off.getContext('2d');
+    octx.clearRect(0, 0, 240, 240);
+    octx.save();
+    octx.translate(120, 220);
+    if (f.name === 'KARG') drawKarg(octx, f, t);
+    else drawVex(octx, f, t);
+    octx.restore();
+    // dark silhouette: wherever the body has alpha, fill dark
+    var sctx = _sil.getContext('2d');
+    sctx.clearRect(0, 0, 240, 240);
+    sctx.drawImage(_off, 0, 0);
+    sctx.globalCompositeOperation = 'source-in';
+    sctx.fillStyle = 'rgba(18, 7, 8, 0.92)';
+    sctx.fillRect(0, 0, 240, 240);
+    sctx.globalCompositeOperation = 'source-over';
+
     ctx.save();
     ctx.translate(f.x, f.y);
     ctx.scale(f.facing, 1);
-    ctx.scale(scale || 1.625, scale || 1.625);
+    ctx.scale(S, S);
     if (f.state === 'hit') ctx.rotate(-0.15); // recoil lean, away from the blow
     // soft shadow on the rooftop
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
     ctx.ellipse(0, 2, f.halfW + 14, 6, 0, 0, Math.PI * 2);
     ctx.fill();
-    if (f.name === 'KARG') drawKarg(ctx, f, t);
-    else drawVex(ctx, f, t);
+    // silhouette enlarged ~4% around the body centre (local 0,-100),
+    // then the body itself on top
+    var K = 1.045;
+    ctx.drawImage(_sil, -120 * K, -100 - 120 * K, 240 * K, 240 * K);
+    ctx.drawImage(_off, -120, -220, 240, 240);
     ctx.restore();
   }
 
   function drawProjectile(ctx, p) {
     if (p.kind === 'bolt') {
+      // Long-range bolt: a fat glowing head + a long comet trail, so the
+      // signature move reads at a glance instead of a small dot mid-screen.
       ctx.save();
+      var trails = [
+        { len: 120, w: 12, a: 0.85 },
+        { len: 88, w: 7, a: 0.55 },
+        { len: 56, w: 4, a: 0.35 }
+      ];
+      ctx.lineCap = 'round';
+      for (var i = 0; i < trails.length; i++) {
+        var tr = trails[i];
+        ctx.globalAlpha = tr.a;
+        ctx.strokeStyle = '#6ff5e0';
+        ctx.lineWidth = tr.w;
+        ctx.beginPath();
+        ctx.moveTo(p.x - p.dir * tr.len, p.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }
       ctx.globalAlpha = 0.9;
-      ctx.strokeStyle = '#6ff5e0';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(p.x - p.dir * 46, p.y);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-      var g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 20);
+      var g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 34);
       g.addColorStop(0, '#ffffff');
       g.addColorStop(0.4, '#6ff5e0');
       g.addColorStop(1, 'rgba(111,245,224,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 20, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 34, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 19, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     } else {
       // shockwave: orange ground ripple + flying debris
