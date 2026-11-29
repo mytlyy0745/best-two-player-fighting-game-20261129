@@ -331,23 +331,141 @@ var Render = (function () {
   var _off = null, _sil = null;
   function drawFighter(ctx, f, t, scale) {
     if (f.state === 'ko') {
-      // lying flat on the rooftop
+      // Knocked flat on the rooftop: a broad prone body on its back, not a
+      // thin bar. Big shaded torso, head with white X-eyes and dizzy stars,
+      // bent legs with chunky boots, one arm flung out with a bright glove.
+      // The winner screen paints a dark overlay over this, so every feature
+      // is oversized and high-contrast (white eyes, yellow stars, pale
+      // boots) to still read through the dimming.
       ctx.save();
       ctx.translate(f.x, f.y - 12);
       ctx.scale(f.facing, 1);
       ctx.rotate(0.06);
-      if (f.name === 'KARG') {
-        rrect(ctx, -70, -26, 120, 26, 10, '#ff7a2e');
-        circle(ctx, 58, -14, 16, '#e8a06a');
-        rrect(ctx, 42, -28, 34, 6, 3, '#d21f2b');
-        limb(ctx, -70, -14, -96, -4, 16, '#5a2413');
-        limb(ctx, -60, -12, -88, 6, 16, '#6e2c17');
+      var isKarg = f.name === 'KARG';
+      var OUT = 'rgba(20, 8, 6, 0.85)';
+      // bright X eye: dark under-stroke, then a thick white X on top
+      var xEye = function (x, y, s) {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(20, 8, 6, 0.9)';
+        ctx.lineWidth = s + 2;
+        ctx.beginPath();
+        ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s);
+        ctx.moveTo(x + s, y - s); ctx.lineTo(x - s, y + s);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(3, s - 1);
+        ctx.beginPath();
+        ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s);
+        ctx.moveTo(x + s, y - s); ctx.lineTo(x - s, y + s);
+        ctx.stroke();
+      };
+      // bright yellow dizzy star with a dark rim
+      var dizzyStar = function (x, y, r) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.beginPath();
+        for (var i = 0; i < 10; i++) {
+          var rr = i % 2 === 0 ? r : r * 0.45;
+          var a = -Math.PI / 2 + i * Math.PI / 5;
+          if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#ffd23c';
+        ctx.fill();
+        ctx.strokeStyle = OUT;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      };
+      // ground shadow under the fallen body
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(-4, 8, 108, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // bent legs first (behind the torso): one knee raised with the foot
+      // kicked up, one foot flat on the rooftop — both with chunky boots
+      if (isKarg) {
+        twoSeg(ctx, -16, -16, -48, -40, -80, -10, 12, '#5a2413');
+        boot(ctx, -106, -18, 26, 13, '#7a2a12', '#ffb347');
+        twoSeg(ctx, -12, -20, -40, -34, -62, -30, 12, '#6e2c17');
+        boot(ctx, -84, -40, 24, 12, '#7a2a12', '#ffb347');
       } else {
-        rrect(ctx, -64, -20, 108, 20, 9, '#2fd8c0');
-        circle(ctx, 52, -11, 13, '#f2c9a0');
-        limb(ctx, -64, -10, -88, -2, 10, '#0e4f47');
-        limb(ctx, -56, -10, -82, 8, 10, '#115e54');
+        twoSeg(ctx, -16, -16, -48, -40, -80, -10, 10, '#0e4f47');
+        boot(ctx, -106, -18, 26, 13, '#e8f6f2', '#9fd8cc');
+        twoSeg(ctx, -12, -20, -40, -34, -62, -30, 10, '#115e54');
+        boot(ctx, -84, -40, 24, 12, '#e8f6f2', '#9fd8cc');
       }
+      // broad shaded torso with the fighter's colours and sash
+      var tg = ctx.createLinearGradient(0, -38, 0, -4);
+      if (isKarg) {
+        tg.addColorStop(0, '#ff9a45');
+        tg.addColorStop(0.55, '#ff7a2e');
+        tg.addColorStop(1, '#d94f12');
+      } else {
+        tg.addColorStop(0, '#46e6cf');
+        tg.addColorStop(0.55, '#2fd8c0');
+        tg.addColorStop(1, '#1fae9c');
+      }
+      rrect(ctx, -20, -38, 80, 34, 12, tg, OUT);
+      rrect(ctx, -14, -32, 68, 13, 6, isKarg ? '#c33d12' : '#0f7a6e');
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.fillRect(-16, -36, 72, 3); // lit top edge
+      if (isKarg) {
+        ctx.save();
+        ctx.translate(20, -21);
+        ctx.rotate(0.5);
+        rrect(ctx, -8, -26, 16, 52, 5, '#8a1f0e', 'rgba(255, 210, 60, 0.7)');
+        ctx.restore();
+        rrect(ctx, -22, -38, 10, 34, 4, '#7a2408'); // belt
+        circle(ctx, -17, -21, 5, '#ffd23c');
+      } else {
+        rrect(ctx, -20, -14, 80, 9, 4, '#0f6a5e'); // sash
+        circle(ctx, -14, -9, 5, '#0f6a5e', OUT);   // sash knot
+        ctx.fillStyle = '#0f6a5e';
+        ctx.fillRect(-17, -6, 6, 10);              // sash tail
+      }
+      // one arm flung out to the side with a bright glove, one resting
+      // across the chest — the flung arm uses a bright highlight shade so
+      // it still separates from the dark rooftop through the overlay
+      if (isKarg) {
+        twoSeg(ctx, 46, -26, 72, -30, 92, -16, 11, '#ff9a45');
+        glove(ctx, 95, -14, 11, '#d95b1e');
+        twoSeg(ctx, 42, -28, 28, -22, 16, -16, 10, '#e86a24');
+        glove(ctx, 14, -14, 9, '#d95b1e');
+      } else {
+        twoSeg(ctx, 46, -26, 72, -30, 92, -16, 9, '#6ff5e0');
+        glove(ctx, 95, -14, 10, '#e8f6f2');
+        twoSeg(ctx, 42, -28, 28, -22, 16, -16, 9, '#25b3a0');
+        glove(ctx, 14, -14, 8, '#e8f6f2');
+      }
+      // head with a readable face: white X-eyes, open dizzy mouth
+      circle(ctx, 72, -16, 19, isKarg ? '#e8a06a' : '#f2c9a0', OUT);
+      if (isKarg) {
+        rrect(ctx, 54, -33, 38, 7, 3, '#d21f2b');
+        ctx.fillStyle = '#d21f2b';
+        ctx.fillRect(88, -28, 4, 16); // headband tail
+      } else {
+        ctx.fillStyle = '#0b3d38';
+        ctx.beginPath();
+        ctx.moveTo(56, -26); ctx.lineTo(62, -38); ctx.lineTo(70, -32);
+        ctx.lineTo(78, -38); ctx.lineTo(86, -28); ctx.lineTo(88, -20);
+        ctx.lineTo(56, -20); ctx.closePath(); ctx.fill();
+        rrect(ctx, 54, -30, 38, 5, 2, '#ffd23c');
+      }
+      xEye(65, -22, 6.5);
+      xEye(79, -22, 6.5);
+      ctx.fillStyle = '#5a1408';
+      ctx.beginPath();
+      ctx.ellipse(72, -5, 4, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // dizzy stars circling above the head, plus two tiny white sparkles
+      dizzyStar(48, -56, 10);
+      dizzyStar(70, -64, 11);
+      dizzyStar(92, -54, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(58, -44, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(84, -44, 2.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
       return;
     }
