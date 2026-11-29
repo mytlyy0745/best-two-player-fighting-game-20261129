@@ -1,0 +1,27 @@
+/* CINDER CLASH page chrome: the game itself lives on the canvas. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #17101d; }
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Trebuchet MS", Verdana, sans-serif;
+}
+#wrap { text-align: center; padding: 12px; }
+#game {
+  display: block;
+  width: min(1280px, 96vw);
+  height: auto;
+  border: 3px solid #3a2430;
+  border-radius: 8px;
+  background: #241428;
+  box-shadow: 0 0 60px rgba(255, 110, 40, 0.18), 0 8px 30px rgba(0, 0, 0, 0.6);
+  image-rendering: auto;
+}
+#hint {
+  color: #b9a3c4;
+  font-size: 13px;
+  margin: 10px 0 0;
+  letter-spacing: 0.3px;
+}
