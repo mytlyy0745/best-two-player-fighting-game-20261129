@@ -232,10 +232,14 @@ var Game = (function () {
     Arena.draw(ctx, game.t);
     Effects.applyShake(ctx);
     for (var i = 0; i < game.projectiles.length; i++) Render.drawProjectile(ctx, game.projectiles[i]);
-    // On the winner screen the big victory pose is drawn by drawWinner, so the
-    // world must not draw the same fighter a second time behind it.
-    if (game.screen !== 'winner') Render.drawFighter(ctx, game.p1, game.t);
-    Render.drawFighter(ctx, game.p2, game.t);
+    // On the winner screen neither fighter is drawn in the world:
+    // drawWinner draws the winner's victory pose AND the KO'd loser above
+    // the dim, so the loser is never buried under the overlay (and the
+    // winner is never drawn twice).
+    if (game.screen !== 'winner') {
+      Render.drawFighter(ctx, game.p1, game.t);
+      Render.drawFighter(ctx, game.p2, game.t);
+    }
     Effects.drawShimmers(ctx);
     Effects.drawSparks(ctx);
     ctx.restore();

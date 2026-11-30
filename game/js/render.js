@@ -89,20 +89,6 @@ var Render = (function () {
     ctx.fill();
   }
   // Little four-point dizzy star (for the KO pose).
-  function star(ctx, x, y, color) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(x, y - 7);
-    ctx.lineTo(x + 2, y - 2);
-    ctx.lineTo(x + 7, y);
-    ctx.lineTo(x + 2, y + 2);
-    ctx.lineTo(x, y + 7);
-    ctx.lineTo(x - 2, y + 2);
-    ctx.lineTo(x - 7, y);
-    ctx.lineTo(x - 2, y - 2);
-    ctx.closePath();
-    ctx.fill();
-  }
   function circle(ctx, x, y, r, color, stroke) {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -417,12 +403,52 @@ var Render = (function () {
       // Lying flat on the rooftop: a recognisable fallen body, not a thin
       // line — a broad shaded torso, a head with headband and knocked-out
       // X eyes, one arm flung up with a glove, legs bent with boots on,
-      // and a few dizzy stars by the head.
+      // and a few dizzy stars by the head. The winner screen draws this
+      // above its dim at ~1.4x, so the KO body honours the scale argument
+      // (the standing poses already do) and the eyes/stars are oversized
+      // and high-contrast to read at thumbnail size.
       ctx.save();
       ctx.translate(f.x, f.y - 12);
+      ctx.scale(scale || 1, scale || 1);
       ctx.scale(f.facing, 1);
       ctx.rotate(0.06);
       var KO_OUT = 'rgba(20, 8, 6, 0.85)';
+      // bright X eye: thick white X over a dark under-stroke, so the
+      // knocked-out eyes read even on the dark rooftop
+      var xEye = function (x, y, s) {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(20, 8, 6, 0.9)';
+        ctx.lineWidth = s + 2;
+        ctx.beginPath();
+        ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s);
+        ctx.moveTo(x + s, y - s); ctx.lineTo(x - s, y + s);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(3, s - 1);
+        ctx.beginPath();
+        ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s);
+        ctx.moveTo(x + s, y - s); ctx.lineTo(x - s, y + s);
+        ctx.stroke();
+      };
+      // big dizzy star with a dark rim, sized to survive thumbnail scale
+      var dizzyStar = function (x, y, r) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.beginPath();
+        for (var i = 0; i < 10; i++) {
+          var rr = i % 2 === 0 ? r : r * 0.45;
+          var a = -Math.PI / 2 + i * Math.PI / 5;
+          if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#ffd23c';
+        ctx.fill();
+        ctx.strokeStyle = KO_OUT;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      };
       if (f.name === 'KARG') {
         // legs first (behind the torso): bent at the knee, boots pointing left
         limbPath(ctx, -64, -14, -88, -6, -100, 4, 17, '#5a2413');
@@ -437,20 +463,17 @@ var Render = (function () {
         // head with headband and X eyes
         circle(ctx, 62, -16, 17, '#e8a06a', KO_OUT);
         rrect(ctx, 46, -30, 34, 7, 3, '#d21f2b');
-        ctx.strokeStyle = '#1c0d08';
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(54, -22); ctx.lineTo(62, -14); ctx.moveTo(62, -22); ctx.lineTo(54, -14); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(66, -22); ctx.lineTo(74, -14); ctx.moveTo(74, -22); ctx.lineTo(66, -14); ctx.stroke();
+        xEye(58, -18, 6);
+        xEye(70, -18, 6);
         // one arm flung up with a glove, the other draped across the belly
         limbPath(ctx, -56, -20, -78, -38, -86, -52, 15, '#ff7a2e');
         glove(ctx, -88, -54, 11, '#d95b1e');
         limb(ctx, -48, -8, -16, 2, 14, '#e86a24');
         glove(ctx, -14, 3, 10, '#d95b1e');
-        // dizzy stars by the head
-        star(ctx, 84, -38, '#ffd23c');
-        star(ctx, 94, -20, '#ffd23c');
-        star(ctx, 80, -8, '#ff9a45');
+        // big dizzy stars circling the head
+        dizzyStar(80, -44, 11);
+        dizzyStar(96, -28, 12);
+        dizzyStar(88, -6, 10);
       } else {
         // legs first: long and slim, pale boots pointing left
         limbPath(ctx, -58, -12, -82, -4, -94, 6, 10, '#0e4f47');
@@ -475,20 +498,17 @@ var Render = (function () {
         ctx.lineTo(62, -30); ctx.lineTo(68, -18); ctx.lineTo(66, -10);
         ctx.lineTo(46, -10); ctx.closePath(); ctx.fill();
         rrect(ctx, 42, -24, 30, 5, 2, '#ffd23c');
-        ctx.strokeStyle = '#1c0d08';
-        ctx.lineWidth = 2.5;
-        ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(50, -18); ctx.lineTo(56, -12); ctx.moveTo(56, -18); ctx.lineTo(50, -12); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(60, -18); ctx.lineTo(66, -12); ctx.moveTo(66, -18); ctx.lineTo(60, -12); ctx.stroke();
+        xEye(53, -15, 5);
+        xEye(63, -15, 5);
         // one arm flung up with a pale glove, the other draped
         limbPath(ctx, -52, -16, -72, -32, -78, -44, 9, '#2fd8c0');
         glove(ctx, -80, -46, 8, '#e8f6f2');
         limb(ctx, -44, -6, -14, 4, 9, '#25b3a0');
         glove(ctx, -12, 5, 8, '#e8f6f2');
-        // dizzy stars by the head
-        star(ctx, 76, -32, '#ffd23c');
-        star(ctx, 86, -16, '#ffd23c');
-        star(ctx, 72, -4, '#6ff5e0');
+        // big dizzy stars circling the head
+        dizzyStar(72, -38, 11);
+        dizzyStar(88, -24, 12);
+        dizzyStar(80, -4, 10);
       }
       ctx.restore();
       return;
@@ -751,6 +771,28 @@ var Render = (function () {
     ctx.font = '15px "Trebuchet MS", Verdana, sans-serif';
     ctx.fillStyle = '#b9a3c4';
     ctx.fillText('Press Enter or click REMATCH to fight again', 640, 448);
+    // The KO'd loser, drawn ABOVE the dim (never under it): at 1.4x in the
+    // open floor space right of the REMATCH button, head toward the winner,
+    // over a warm spotlight pool so the body separates from the dark roof.
+    // This is the same for either outcome — when VEX wins, the KO'd KARG
+    // is drawn here too (previously he was never drawn at all, and VEX
+    // was drawn twice: standing win pose + big victory pose).
+    var loser = game.winner === 1 ? game.p2 : game.p1;
+    var lx = 980, ly = GROUND_Y;
+    ctx.save();
+    ctx.translate(lx, ly - 6);
+    ctx.scale(1, 0.42);
+    var glow = ctx.createRadialGradient(0, 0, 10, 0, 0, 220);
+    glow.addColorStop(0, 'rgba(255, 214, 140, 0.45)');
+    glow.addColorStop(0.6, 'rgba(255, 190, 110, 0.18)');
+    glow.addColorStop(1, 'rgba(255, 190, 110, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(0, 0, 220, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath(); ctx.ellipse(lx, GROUND_Y + 6, 150, 10, 0, 0, Math.PI * 2); ctx.fill();
+    var koPose = { name: loser.name, x: lx, y: ly, facing: -1, halfW: loser.halfW, height: loser.height, state: 'ko', frame: 0, player: loser.player };
+    drawFighter(ctx, koPose, t, 1.4);
   }
 
   function drawPause(ctx, game) {
