@@ -233,9 +233,12 @@ var Game = (function () {
     Effects.applyShake(ctx);
     for (var i = 0; i < game.projectiles.length; i++) Render.drawProjectile(ctx, game.projectiles[i]);
     // On the winner screen the big victory pose is drawn by drawWinner, so the
-    // world must not draw the same fighter a second time behind it.
-    if (game.screen !== 'winner') Render.drawFighter(ctx, game.p1, game.t);
-    Render.drawFighter(ctx, game.p2, game.t);
+    // world must not draw the same fighter a second time behind it. The
+    // KO'd loser is drawn AFTER drawWinner instead, so the fallen body
+    // sits on top of the dark winner overlay and stays legible.
+    var S = game.photoScale || undefined;
+    if (game.screen !== 'winner') Render.drawFighter(ctx, game.p1, game.t, S);
+    if (game.screen !== 'winner') Render.drawFighter(ctx, game.p2, game.t, S);
     Effects.drawShimmers(ctx);
     Effects.drawSparks(ctx);
     ctx.restore();
@@ -258,6 +261,7 @@ var Game = (function () {
     }
 
     if (game.screen === 'winner') Render.drawWinner(ctx, game, game.t);
+    if (game.screen === 'winner') Render.drawFighter(ctx, game.p2, game.t);
     if (game.screen === 'pause') Render.drawPause(ctx, game);
   }
 
@@ -279,12 +283,15 @@ var Game = (function () {
     game.p2.hp = num('p2hp', 100);
     game.banner = null;
     game.projectiles = [];
+    game.photoScale = null;
     Effects.clear();
 
     if (scene === 'clash') {
       // Full-impact frame: Karg mid-slam, Vex reeling, big burst at the
       // contact point, FIGHT! banner raised above the fighters so it
-      // clears Karg's arm.
+      // clears Karg's arm. Fighters staged 10% larger than in play so
+      // they fill the cover instead of floating in the middle.
+      game.photoScale = 1.8;
       startRoundFighter(game.p1, 530, 1);
       startRoundFighter(game.p2, 730, -1);
       game.p1.hp = num('p1hp', 55); game.p2.hp = num('p2hp', 70);
@@ -294,12 +301,19 @@ var Game = (function () {
       // Banner sits high (y 132) so it clears Karg's raised slam arm.
       game.banner = { text: 'FIGHT!', sub: '', framesLeft: 9999, total: 9999, size: 34, y: 132 };
     } else if (scene === 'special') {
-      startRoundFighter(game.p1, 380, 1);
-      startRoundFighter(game.p2, 880, -1);
+      // Mid-range bolt, a breath from landing: the fighters close up so
+      // both bodies and the bolt fill the centre, Karg braced in a block
+      // with the guard shimmer up as the bolt bears down on his guard —
+      // no dead middle, no flat idle. Fighters staged larger, as on the
+      // cover, so the frame reads at contact-sheet size.
+      game.photoScale = 1.8;
+      startRoundFighter(game.p1, 520, 1);
+      startRoundFighter(game.p2, 860, -1);
       game.p1.hp = num('p1hp', 82); game.p2.hp = num('p2hp', 64);
+      game.p1.state = 'block'; game.p1.blocking = true;
       game.p2.state = 'special'; game.p2.attack = 'special'; game.p2.frame = 18;
-      game.projectiles.push({ kind: 'bolt', ownerName: 'VEX', dir: -1, x: 660, y: 288, vx: -9, age: 6 });
-      Effects.spawnSpark(660, 288, '#6ff5e0', 8, 5);
+      game.projectiles.push({ kind: 'bolt', ownerName: 'VEX', dir: -1, x: 700, y: 282, vx: -9, age: 6 });
+      Effects.spawnSpark(700, 282, '#6ff5e0', 14, 6);
     } else if (scene === 'shockwave') {
       startRoundFighter(game.p1, 400, 1);
       startRoundFighter(game.p2, 900, -1);
@@ -314,7 +328,7 @@ var Game = (function () {
       game.p1.wins = 2; game.p2.wins = 1;
       game.p1.hp = num('p1hp', 34); game.p2.hp = 0;
       startRoundFighter(game.p1, 420, 1);
-      startRoundFighter(game.p2, 860, -1);
+      startRoundFighter(game.p2, 900, -1);
       game.p1.hp = 34; game.p2.hp = 0;
       game.p1.state = 'win'; game.p1.frame = 0;
       game.p2.state = 'ko'; game.p2.frame = 0;

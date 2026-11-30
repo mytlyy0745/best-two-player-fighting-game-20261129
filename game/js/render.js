@@ -240,10 +240,12 @@ var Render = (function () {
       limbPath(ctx, -26, -128 + bob, -32, -110, -34, -96, 15, '#e86a24');
       glove(ctx, -34, -94, 10, '#d95b1e');
     } else if (s === 'block') {
-      limbPath(ctx, 26, -128 + bob, 32, -116 + bob, 36, -104 + bob, 16, '#ff7a2e');
-      limbPath(ctx, -26, -128 + bob, 28, -104 + bob, 30, -88 + bob, 16, '#e86a24');
-      glove(ctx, 37, -102 + bob, 11, '#d95b1e');
-      glove(ctx, 31, -86 + bob, 11, '#d95b1e');
+      // Guard: lead forearm raised in front of the chest, rear fist
+      // tucked at the hip — the guard reads at a glance, no crossed arms.
+      limbPath(ctx, 26, -128 + bob, 36, -116 + bob, 40, -100 + bob, 16, '#ff7a2e');
+      limbPath(ctx, -26, -128 + bob, -30, -108 + bob, -28, -90, 15, '#e86a24');
+      glove(ctx, 41, -98 + bob, 11, '#d95b1e');
+      glove(ctx, -28, -88, 10, '#d95b1e');
       guardArc(ctx, 44, -108);
     } else if (s === 'hit') {
       limbPath(ctx, 26, -128 + bob, 16, -110, 8, -96, 14, '#ff7a2e');
@@ -539,11 +541,13 @@ var Render = (function () {
     if (p.kind === 'bolt') {
       // Long-range bolt: a fat glowing head + a long comet trail, so the
       // signature move reads at a glance instead of a small dot mid-screen.
+      // Thick core trail and a big burst head — the bolt must read as a
+      // dangerous weapon, not a thin line, even shrunk to contact-sheet size.
       ctx.save();
       var trails = [
-        { len: 120, w: 12, a: 0.85 },
-        { len: 88, w: 7, a: 0.55 },
-        { len: 56, w: 4, a: 0.35 }
+        { len: 160, w: 18, a: 0.9 },
+        { len: 120, w: 10, a: 0.6 },
+        { len: 80, w: 6, a: 0.4 }
       ];
       ctx.lineCap = 'round';
       for (var i = 0; i < trails.length; i++) {
@@ -557,22 +561,22 @@ var Render = (function () {
         ctx.stroke();
       }
       ctx.globalAlpha = 0.9;
-      var g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 34);
+      var g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 46);
       g.addColorStop(0, '#ffffff');
       g.addColorStop(0.4, '#6ff5e0');
       g.addColorStop(1, 'rgba(111,245,224,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 34, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 46, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 13, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 17, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 19, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 25, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     } else {
